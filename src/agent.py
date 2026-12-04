@@ -1,5 +1,7 @@
+import argparse
 from src.crew import run_outreach_campaign
 from src.guardrails import export_crm_queue
+from src.loader import load_leads_from_csv
 from src.schemas import LeadProfile
 
 SAMPLE_LEADS = [
@@ -36,8 +38,20 @@ SAMPLE_LEADS = [
 ]
 
 
-if __name__ == "__main__":
-    results = run_outreach_campaign(SAMPLE_LEADS)
+def main():
+    parser = argparse.ArgumentParser(description="Run EPC B2B Outreach Crew")
+    parser.add_argument("--csv", type=str, default=None, help="Path to real leads CSV file")
+    args = parser.parse_args()
+
+    leads = load_leads_from_csv(args.csv) if args.csv else SAMPLE_LEADS
+    source_label = args.csv if args.csv else "SAMPLE_LEADS"
+    print(f"[Input] Loaded {len(leads)} leads from {source_label}")
+
+    results = run_outreach_campaign(leads)
     paths = export_crm_queue(results)
     ready = sum(1 for r in results if r.status == "READY_FOR_CRM")
     print(f"\n[Done] Exported {len(results)} leads ({ready} READY_FOR_CRM) -> {paths['json']} & {paths['csv']}")
+
+
+if __name__ == "__main__":
+    main()

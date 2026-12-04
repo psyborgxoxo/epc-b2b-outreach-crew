@@ -7,6 +7,7 @@ class LeadProfile(BaseModel):
     company: str
     contact_name: str
     contact_role: str
+    email: str = ""
     sector: str
     region: str
     project_signal: str
@@ -31,6 +32,7 @@ class CampaignQueueItem(BaseModel):
     company: str
     contact_name: str
     contact_role: str
+    email: str = ""
     qualification_score: int
     status: Literal["READY_FOR_CRM", "DISQUALIFIED", "BLOCKED_BY_GUARDRAIL"]
     subject: str = ""

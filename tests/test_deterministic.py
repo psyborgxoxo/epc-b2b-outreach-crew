@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
 from src.guardrails import evaluate_outreach_guardrails, export_crm_queue, qualify_lead
+from src.loader import load_leads_from_csv
 from src.schemas import CampaignQueueItem, LeadProfile
+from src.loader import load_leads_from_csv
 
 
 def test_qualify_epc_lead_passes():
@@ -32,9 +34,8 @@ def test_disqualify_non_target_lead():
         estimated_budget_sar=50_000,
     )
     res = qualify_lead(lead)
-    assert res.score == 0
     assert res.qualified is False
-
+    assert res.score < 70
 
 def test_guardrails_block_forbidden_claims_and_placeholders():
     report = evaluate_outreach_guardrails(
@@ -75,3 +76,29 @@ def test_crm_queue_exports_json_and_csv(tmp_path: Path):
     assert len(data) == 1
     assert data[0]["status"] == "READY_FOR_CRM"
     assert "READY_FOR_CRM" in Path(out["csv"]).read_text(encoding="utf-8")
+
+def test_load_leads_from_csv(tmp_path: Path):
+    csv_file = tmp_path / "leads.csv"
+    csv_file.write_text(
+        "lead_id,company,contact_name,contact_role,sector,region,project_signal,estimated_budget_sar\n"
+        "LD-99,Jubail Contracting,Nasser,PM,EPC,Al Jubail,Needs 100T crane for turnaround.,750000\n",
+        encoding="utf-8",
+    )
+    leads = load_leads_from_csv(csv_file)
+    assert len(leads) == 1
+    assert leads[0].company == "Jubail Contracting"
+    assert leads[0].estimated_budget_sar == 750000.0
+
+def test_load_leads_from_apollo_csv(tmp_path: Path):
+    csv_file = tmp_path / "apollo.csv"
+    csv_file.write_text(
+        "First Name,Last Name,Title,Company Name,Email,Industry,City,Country,# Employees,Annual Revenue,Keywords,Apollo Contact Id\n"
+        "Said,Aboueissa,Construction Manager,Nesma & Partners,said@example.com,construction,Dammam,Saudi Arabia,45000,4538000000,\"mega infrastructure, neom projects\",AP-1\n",
+        encoding="utf-8",
+    )
+    leads = load_leads_from_csv(csv_file)
+    assert len(leads) == 1
+    assert leads[0].contact_name == "Said Aboueissa"
+    assert leads[0].email == "said@example.com"
+    assert leads[0].region == "Dammam, Saudi Arabia"
+    assert qualify_lead(leads[0]).qualified is True

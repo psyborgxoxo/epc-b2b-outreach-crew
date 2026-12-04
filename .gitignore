@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 outreach_queue.json
 outreach_queue.csv
+leads.csv

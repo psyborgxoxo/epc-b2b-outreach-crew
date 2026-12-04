@@ -11,8 +11,17 @@ MIN_QUALIFICATION_SCORE = 70
 MAX_OUTREACH_WORDS = 160
 MAX_REWRITE_ATTEMPTS = 2
 
-TARGET_SECTORS = {"epc", "petrochemical", "oil & gas", "industrial", "energy"}
-TARGET_REGIONS = {"al jubail", "jubail", "yanbu", "dammam", "eastern province", "ksa"}
+TARGET_SECTORS = {
+    "epc", "petrochemical", "oil & gas", "oil & energy",
+    "industrial", "energy", "construction", "civil engineering",
+    "utilities", "mining & metals", "infrastructure",
+}
+
+TARGET_REGIONS = {
+    "saudi arabia", "ksa", "al jubail", "jubail", "dammam", "khobar",
+    "al khobar", "eastern province", "yanbu", "riyadh", "jeddah",
+    "neom", "tabuk", "ras al-khair", "jazan", "mecca", "makkah", "medina", "qiddiya",
+}
 
 FORBIDDEN_CLAIMS = (
     "guaranteed approval",
