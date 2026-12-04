@@ -6,3 +6,6 @@ __pycache__/
 outreach_queue.json
 outreach_queue.csv
 leads.csv
+
+outreach_queue.csv
+outreach_queue.json
