@@ -1,11 +1,26 @@
+import json
+from pathlib import Path
 import httpx
 from src.config import MAX_ENRICHMENT_CHARS, TAVILY_API_KEY
 
-_COMPANY_CACHE: dict[str, str] = {}
+CACHE_FILE = Path("enrichment_cache.json")
+
+
+def _load_cache() -> dict[str, str]:
+    if CACHE_FILE.exists():
+        try:
+            return json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_cache(cache: dict[str, str]) -> None:
+    CACHE_FILE.write_text(json.dumps(cache, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def truncate_text(text: str, max_chars: int = MAX_ENRICHMENT_CHARS) -> str:
-    cleaned = " ".join(text.split())
+    cleaned = "\n".join(line.strip() for line in text.splitlines() if line.strip())
     if len(cleaned) <= max_chars:
         return cleaned
     return cleaned[:max_chars].rsplit(" ", 1)[0] + "..."
@@ -21,9 +36,10 @@ def enrich_company_signal(
     if not key:
         return truncate_text(fallback_signal)
 
+    cache = _load_cache()
     cache_key = f"{company.lower().strip()}::{region.lower().strip()}"
-    if cache_key in _COMPANY_CACHE:
-        return _COMPANY_CACHE[cache_key]
+    if cache_key in cache:
+        return cache[cache_key]
 
     query = f'"{company}" Saudi Arabia EPC OR construction project OR tender OR turnaround 2026'
     try:
@@ -43,15 +59,19 @@ def enrich_company_signal(
 
         parts: list[str] = []
         if data.get("answer"):
-            parts.append(f"Summary: {data['answer']}")
-        for item in data.get("results", []):
-            title = item.get("title", "").strip()
-            content = item.get("content", "").strip()
-            if title or content:
-                parts.append(f"- {title}: {content}")
+            parts.append(f"Summary:\n{data['answer'].strip()}")
 
-        enriched = truncate_text("\n".join(parts)) if parts else truncate_text(fallback_signal)
-        _COMPANY_CACHE[cache_key] = enriched
+        sources = [
+            f"- {item.get('title', '').strip()} ({item.get('url', '').strip()})"
+            for item in data.get("results", [])
+            if item.get("title")
+        ]
+        if sources:
+            parts.append("Sources:\n" + "\n".join(sources))
+
+        enriched = truncate_text("\n\n".join(parts)) if parts else truncate_text(fallback_signal)
+        cache[cache_key] = enriched
+        _save_cache(cache)
         return enriched
     except Exception as exc:
         print(f"  -> Live web enrichment skipped ({exc}); using CSV signal.")
