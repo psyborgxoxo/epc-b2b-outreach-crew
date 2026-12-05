@@ -7,6 +7,9 @@ load_dotenv()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 MODEL = "openai/gpt-oss-120b"
 
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "").strip()
+MAX_ENRICHMENT_CHARS = 4000
+
 MIN_QUALIFICATION_SCORE = 70
 MAX_OUTREACH_WORDS = 160
 MAX_REWRITE_ATTEMPTS = 2

@@ -4,6 +4,7 @@ from src.guardrails import evaluate_outreach_guardrails, export_crm_queue, quali
 from src.loader import load_leads_from_csv
 from src.schemas import CampaignQueueItem, LeadProfile
 from src.loader import load_leads_from_csv
+from src.enrichment import enrich_company_signal, truncate_text
 
 
 def test_qualify_epc_lead_passes():
@@ -102,3 +103,17 @@ def test_load_leads_from_apollo_csv(tmp_path: Path):
     assert leads[0].email == "said@example.com"
     assert leads[0].region == "Dammam, Saudi Arabia"
     assert qualify_lead(leads[0]).qualified is True
+
+def test_enrichment_fallback_and_truncation():
+    long_text = "EPC turnaround " * 400
+    truncated = truncate_text(long_text, max_chars=200)
+    assert len(truncated) <= 203
+    assert truncated.endswith("...")
+
+    fallback = enrich_company_signal(
+        company="Nesma & Partners",
+        region="Saudi Arabia",
+        fallback_signal="Active KSA construction operations.",
+        api_key="",
+    )
+    assert fallback == "Active KSA construction operations."

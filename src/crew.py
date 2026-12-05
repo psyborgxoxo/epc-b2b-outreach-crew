@@ -4,6 +4,7 @@ from groq import Groq, RateLimitError
 from src.config import GROQ_API_KEY, MAX_REWRITE_ATTEMPTS, MODEL
 from src.guardrails import evaluate_outreach_guardrails, qualify_lead
 from src.schemas import CampaignQueueItem, LeadProfile
+from src.enrichment import enrich_company_signal
 
 SENDER_NAME = "Business Development Team"  # Replace with your name or LVC BD Manager's name
 
@@ -77,6 +78,31 @@ def copywriter_worker(
         "subject": str(data.get("subject", "")).strip(),
         "body": str(data.get("body", "")).strip(),
     }
+
+def researcher_worker(lead: LeadProfile, client: Groq) -> str:
+    live_signal = enrich_company_signal(
+        company=lead.company,
+        region=lead.region,
+        fallback_signal=lead.project_signal,
+    )
+    prompt = (
+        f"You are an EPC B2B Researcher in Saudi Arabia for Lusail Vertex Company.\n"
+        f"Target: {lead.contact_name} ({lead.contact_role}) at {lead.company} ({lead.region}).\n"
+        f"Verified Context:\n{live_signal}\n\n"
+        "Lusail Vertex ONLY provides: industrial manpower (riggers, welders, QA/QC, safety), "
+        "heavy lifting & rigging, equipment rental (cranes, excavators, manlifts), logistics/haulage, "
+        "portable cabins, scaffolding, civil/MEP works, and plant maintenance.\n"
+        "List 2 practical operational ways Lusail Vertex can support a Construction Manager on KSA sites "
+        "(e.g., rapid mobilization, certified lifting/manpower, site facilities). "
+        "DO NOT mention software, AI, digital twins, carbon tracking, or unverified project awards."
+    )
+    resp = _chat_with_retry(
+        client,
+        model=MODEL,
+        temperature=0.1,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return (resp.choices[0].message.content or "").strip()
 
 
 def run_outreach_campaign(leads: list[LeadProfile]) -> list[CampaignQueueItem]:
